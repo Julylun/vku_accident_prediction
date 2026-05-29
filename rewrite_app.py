@@ -1,0 +1,82 @@
+import re
+
+with open('app.py', 'r', encoding='utf-8') as f:
+    content = f.read()
+
+# Replace texts
+replacements = {
+    "Du doan Tai nan Giao thong": "Dự đoán Tai nạn Giao thông",
+    "Tong quan du lieu": "Tổng quan dữ liệu",
+    "Lam sach du lieu": "Làm sạch dữ liệu",
+    "Phan tich kham pha": "Phân tích khám phá",
+    "Huan luyen mo hinh": "Huấn luyện mô hình",
+    "Du doan": "Dự đoán",
+    "Danh muc": "Danh mục",
+    "Du lieu goc duoc tai tu he thong cuc bo:": "Dữ liệu gốc được tải từ hệ thống cục bộ:",
+    "Thong tin cac bien:": "Thông tin các biến:",
+    "Thong ke mo ta cac bien so:": "Thống kê mô tả các biến số:",
+    "Du lieu thieu (Missing Data)": "Dữ liệu thiếu (Missing Data)",
+    "Ty le phan tram du lieu thieu:": "Tỷ lệ phần trăm dữ liệu thiếu:",
+    "Thuc hien dien du lieu thieu bang gia tri xuat hien nhieu nhat (mode).": "Thực hiện điền dữ liệu thiếu bằng giá trị xuất hiện nhiều nhất (mode).",
+    "Du lieu trung lap (Duplicated Data)": "Dữ liệu trùng lặp (Duplicated Data)",
+    "So luong du lieu trung lap:": "Số lượng dữ liệu trùng lặp:",
+    "Thuc hien xoa cac du lieu trung lap.": "Thực hiện xóa các dữ liệu trùng lặp.",
+    "Dinh dang kieu du lieu": "Định dạng kiểu dữ liệu",
+    "Chuyen cac bien so tu dang so thuc (float) sang so nguyen (int).": "Chuyển các biến số từ dạng số thực (float) sang số nguyên (int).",
+    "Du lieu sau khi lam sach:": "Dữ liệu sau khi làm sạch:",
+    "Phan tich kham pha du lieu (EDA)": "Phân tích khám phá dữ liệu (EDA)",
+    "Bien muc tieu (Prediction Variable)": "Biến mục tiêu (Prediction Variable)",
+    "Tai nan xay ra": "Tai nạn xảy ra",
+    "Ty le phan tram tai nan xay ra": "Tỷ lệ phần trăm tai nạn xảy ra",
+    "Cac bien dang so (Numerical Variables)": "Các biến dạng số (Numerical Variables)",
+    "Phan bo tuoi cua tai xe": "Phân bố tuổi của tài xế",
+    "Phan bo kinh nghiem lai xe": "Phân bố kinh nghiệm lái xe",
+    "Phan bo gioi han toc do": "Phân bố giới hạn tốc độ",
+    "So luong phuong tien": "Số lượng phương tiện",
+    "Cac bien phan loai (Categorical Variables)": "Các biến phân loại (Categorical Variables)",
+    "Phan bo loai duong": "Phân bố loại đường",
+    "Tinh trang duong": "Tình trạng đường",
+    "Phan bo thoi tiet": "Phân bố thời tiết",
+    "Thoi gian trong ngay": "Thời gian trong ngày",
+    "Tieu thu ruou bia (0 = Khong, 1 = Co)": "Tiêu thụ rượu bia (0 = Không, 1 = Có)",
+    "Loai phuong tien": "Loại phương tiện",
+    "Muc do nghiem trong cua tai nan": "Mức độ nghiêm trọng của tai nạn",
+    "Tien hanh ma hoa cac bien phan loai va chia tap du lieu...": "Tiến hành mã hóa các biến phân loại và chia tập dữ liệu...",
+    "Bat dau huan luyen va luu mo hinh": "Bắt đầu huấn luyện và lưu mô hình",
+    "Da luu cac bo ma hoa (Label Encoders).": "Đã lưu các bộ mã hóa (Label Encoders).",
+    "Hoan thanh huan luyen!": "Hoàn thành huấn luyện!",
+    "Mo hinh tot nhat:": "Mô hình tốt nhất:",
+    "Bao cao phan loai (Classification Report):": "Báo cáo phân loại (Classification Report):",
+    "Ban can huan luyen mo hinh va luu lai truoc khi su dung tinh nang du doan.": "Bạn cần huấn luyện mô hình và lưu lại trước khi sử dụng tính năng dự đoán.",
+    "Khong tim thay mo hinh nao trong thu muc models.": "Không tìm thấy mô hình nào trong thư mục models.",
+    "Chon mo hinh de du doan:": "Chọn mô hình để dự đoán:",
+    "Hoac chon mau du lieu co san tu Dataset de thu nghiem": "Hoặc chọn mẫu dữ liệu có sẵn từ Dataset để thử nghiệm",
+    "Nhap thong tin du doan": "Nhập thông tin dự đoán",
+    "Thoi tiet (Weather)": "Thời tiết (Weather)",
+    "Loai duong (Road_Type)": "Loại đường (Road_Type)",
+    "Thoi gian trong ngay (Time_of_Day)": "Thời gian trong ngày (Time_of_Day)",
+    "Tinh trang duong (Road_Condition)": "Tình trạng đường (Road_Condition)",
+    "Loai phuong tien (Vehicle_Type)": "Loại phương tiện (Vehicle_Type)",
+    "Tinh trang anh sang (Road_Light_Condition)": "Tình trạng ánh sáng (Road_Light_Condition)",
+    "Muc do nghiem trong (Accident_Severity)": "Mức độ nghiêm trọng (Accident_Severity)",
+    "Mat do giao thong (Traffic_Density)": "Mật độ giao thông (Traffic_Density)",
+    "Gioi han toc do (Speed_Limit)": "Giới hạn tốc độ (Speed_Limit)",
+    "So luong phuong tien (Number_of_Vehicles)": "Số lượng phương tiện (Number_of_Vehicles)",
+    "Tieu thu ruou bia (Driver_Alcohol) (0: Khong, 1: Co)": "Tiêu thụ rượu bia (Driver_Alcohol) (0: Không, 1: Có)",
+    "Tuoi tai xe (Driver_Age)": "Tuổi tài xế (Driver_Age)",
+    "Kinh nghiem lai xe (Driver_Experience)": "Kinh nghiệm lái xe (Driver_Experience)",
+    "Ket qua du doan:": "Kết quả dự đoán:",
+    "Nguy co xay ra tai nan CAO (Accident = 1)": "Nguy cơ xảy ra tai nạn CAO (Accident = 1)",
+    "Nguy co xay ra tai nan THAP (Accident = 0)": "Nguy cơ xảy ra tai nạn THẤP (Accident = 0)",
+    "Xac suat du doan:": "Xác suất dự đoán:",
+    "Khả năng Tai nạn": "Khả năng Tai nạn",
+    "Thap (0)": "Thấp (0)",
+    "Cao (1)": "Cao (1)",
+    "Co loi xay ra trong qua trinh du doan:": "Có lỗi xảy ra trong quá trình dự đoán:"
+}
+
+for old, new in replacements.items():
+    content = content.replace(f'"{old}"', f'"{new}"').replace(f"'{old}'", f"'{new}'")
+
+with open('app.py', 'w', encoding='utf-8') as f:
+    f.write(content)
